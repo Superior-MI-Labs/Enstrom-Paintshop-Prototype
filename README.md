@@ -25,10 +25,10 @@ Enstrom Paintshop is an independent proof of concept for a premium aircraft pers
 
 ### Prototype capabilities
 
-- Cinematic startup using the supplied Paintshop MP4; skip, replay, and reduced-motion support.
+- Cinematic startup on every page load using the supplied Paintshop MP4; skip, replay, and reduced-motion support.
 - Five aircraft selections and five conceptual liveries with one to five color regions.
-- Six coordinated palettes, individual custom colors, and instant preview updates.
-- Left/right illustrative profiles, zoom, fullscreen, local configuration persistence, and JSON/SVG export.
+- Six coordinated palettes, individual custom colors, four illustrative finish treatments, and instant preview updates. Paint colors are preserved when switching liveries.
+- Left/right illustrative profiles, zoom, fullscreen, local configuration persistence, JSON/SVG export, and a 1920 × 1080 PNG presentation sheet.
 - Responsive desktop and mobile layouts. No account, installation, or backend required.
 
 ## Development direction
@@ -39,7 +39,7 @@ Enstrom Paintshop is an independent proof of concept for a premium aircraft pers
 | Cinematic introduction | Integrated |
 | GitHub Pages publication | Enabled |
 | Accurate aircraft assets | Planned |
-| Real-time 3D and paint material simulation | Planned |
+| Real-time 3D and physically based paint materials | Planned |
 | Manufacturer-approved liveries and paint catalog | Planned |
 
 ## Architecture
@@ -67,7 +67,7 @@ Open http://localhost:8000. The site deploys automatically from `main` through G
 
 ## Prototype scope
 
-This is an independent concept developed by **Superior MI Labs**, not an official Enstrom Helicopter Corporation product or endorsed configurator. Aircraft profiles, branding treatments, liveries and colors are illustrative; the opposite profile is mirrored, and 480B variants share geometry. This is not a manufacturing specification. Approved aircraft models, official brand assets, and paint compatibility data are required before production use.
+This is an independent concept developed by **Superior MI Labs**, not an official Enstrom Helicopter Corporation product or endorsed configurator. Aircraft profiles, branding treatments, liveries, colors and finish effects are illustrative; the opposite profile is mirrored, and 480B variants share geometry. This is not a manufacturing specification. Approved aircraft models, official brand assets, and paint compatibility data are required before production use.
 
 Aircraft reference: [Enstrom Helicopter Corporation](https://enstromhelicopter.com/helicopters/).
 
