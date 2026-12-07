@@ -2,13 +2,14 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const code=fs.readFileSync("studio.js","utf8");
-let stored=null;
+const stored=new Map();
 const elements=new Map();
 function element(){return {textContent:"",innerHTML:"",value:"",style:{},inert:false,attrs:{},classList:{values:new Set(),add(...xs){xs.forEach(x=>this.values.add(x))},remove(...xs){xs.forEach(x=>this.values.delete(x))},contains(x){return this.values.has(x)},toggle(x,v){if(v)this.add(x);else this.remove(x)}},setAttribute(k,v){this.attrs[k]=v},contains(){return false},focus(){},pause(){},play(){this.playCount=(this.playCount||0)+1;return Promise.resolve()},currentTime:0,duration:4}}
 function get(s){if(!elements.has(s))elements.set(s,element());return elements.get(s)}
 const lightingButtons=["studio","daylight"].map(mode=>Object.assign(element(),{tagName:"BUTTON",dataset:{lighting:mode}}));
-const doc={querySelector:get,querySelectorAll:selector=>selector==="button[data-lighting]"?lightingButtons:[],addEventListener(){},activeElement:null};
-const ctx=vm.createContext({document:doc,localStorage:{getItem(){return stored},setItem(k,v){stored=v}},matchMedia:()=>({matches:false}),performance:{now:()=>100},setInterval:()=>1,clearInterval(){},setTimeout(){},console});
+const layoutButtons=["studio","gallery","workshop"].map(mode=>Object.assign(element(),{dataset:{layoutMode:mode}}));
+const doc={querySelector:get,querySelectorAll:selector=>selector==="button[data-lighting]"?lightingButtons:selector==="button[data-layout-mode]"?layoutButtons:[],addEventListener(){},activeElement:null};
+const ctx=vm.createContext({document:doc,localStorage:{getItem(k){return stored.get(k)||null},setItem(k,v){stored.set(k,v)}},matchMedia:()=>({matches:false}),performance:{now:()=>100},setInterval:()=>1,clearInterval(){},setTimeout(){},console});
 const run=s=>vm.runInContext(s,ctx);
 vm.runInContext(code,ctx);
 assert.equal(get("#introVideo").playCount,1,"Intro plays on initial load");
@@ -19,7 +20,7 @@ run('state.step=2;render();paint(0,"#112233");state.finish="matte";chooseDesign(
 assert.equal(run("state.colors[0]"),"#112233","Switching designs preserves colors");
 assert.equal(run("design().slots.length"),5);
 assert.equal(run("state.finish"),"matte");
-assert.equal(JSON.parse(stored).finish,"matte");
+assert.equal(JSON.parse(stored.get("paintshop-config-v1")).finish,"matte");
 assert(get("#panel").innerHTML.includes("PAINT FINISH"));
 assert(get("#aircraft").innerHTML.includes('stop-opacity="0.1"'),"Matte shading is applied");
 run('state.step=3;render()');
@@ -36,6 +37,18 @@ run('setLighting("studio")');
 assert.equal(get(".stage").attrs["data-lighting"],"studio");
 assert.equal(lightingButtons[0].attrs["aria-pressed"],"true");
 assert.equal(lightingButtons[1].attrs["aria-pressed"],"false");
+const configBefore=stored.get("paintshop-config-v1");
+run('setLayout("gallery")');
+assert.equal(get("body").attrs["data-layout"],"gallery");
+assert.equal(layoutButtons[1].attrs["aria-pressed"],"true");
+assert.equal(layoutButtons[0].attrs["aria-pressed"],"false");
+assert.equal(stored.get("paintshop-layout-v1"),"gallery");
+assert.equal(stored.get("paintshop-config-v1"),configBefore);
+run('setLayout("invalid");restoreLayout()');
+assert.equal(get("body").attrs["data-layout"],"gallery");
+run('setLayout("workshop")');
+assert.equal(get("body").attrs["data-layout"],"workshop");
+assert.equal(layoutButtons[2].attrs["aria-pressed"],"true");
 const variants=run('models.flatMap(m=>designs.flatMap(d=>palettes.flatMap(p=>finishes.flatMap(f=>["left","right"].map(v=>svg(m,d,p.colors,"test",v,1,f))))))');
 assert.equal(variants.length,1200);
 for(const markup of variants){assert(markup.startsWith("<svg"));assert(!/undefined|NaN/.test(markup));assert(markup.includes('viewBox="0 0 820 385"'));assert(markup.includes("test-clip"))}
