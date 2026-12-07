@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve, extname, sep } from "node:path";
 
@@ -15,29 +15,53 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const base="http://127.0.0.1:"+server.address().port;
-let browser;
+let browser,page;
+await mkdir("test-output",{recursive:true});
 try{
  browser=await chromium.launch({headless:true,args:["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"]});
- const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+ page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(base+"/",{waitUntil:"domcontentloaded"});
- await page.locator("#skip").click();
+ await page.locator("#skip").click({timeout:10000}).catch(async e=>{if(await page.locator("#intro").isVisible())throw e});
  await page.locator("#intro").waitFor({state:"hidden"});
  await page.locator("#aircraft svg").waitFor();
  await page.locator('button[data-preview="3d"]').click();
  await page.locator("#aircraft3d canvas").waitFor({timeout:30000});
  await page.waitForFunction(()=>document.querySelector("#aircraft3d").getAttribute("aria-busy")==="false");
  assert(await page.locator("#aircraft3d").isVisible());
+ const capture=()=>page.evaluate(async()=>{
+  const url=showroom.capture();if(!url)throw Error("3D capture unavailable");
+  const image=new Image();image.src=url;await image.decode();
+  const c=document.createElement("canvas");c.width=256;c.height=128;
+  const ctx=c.getContext("2d");ctx.drawImage(image,0,0,256,128);
+  const rgba=ctx.getImageData(0,0,256,128).data;
+  let opaque=0;const sample=[];
+  for(let y=12;y<88;y++)for(let x=8;x<248;x++){
+   const i=(y*256+x)*4;
+   if(rgba[i+3]>220)opaque++;
+   sample.push(rgba[i],rgba[i+1],rgba[i+2],rgba[i+3]);
+  }
+  return {opaque,sample};
+ });
+ const initialCapture=await capture();assert(initialCapture.opaque>150,"Aircraft must render substantial opaque pixels");
  await page.locator('button[data-camera="rear"]').click();
+ const rearCapture=await capture();assert.notDeepEqual(initialCapture.sample,rearCapture.sample,"Camera changes rendered image");
  await page.locator('button[data-camera="hero"]').click();
  await page.locator('button[data-step="2"]').click();
- await page.locator('button[data-palette]').first().click();
+ const beforePaint=await capture();
+ await page.locator('button[data-palette="crimson"]').click();
+ const afterPaint=await capture();
+ let changed=0;
+ for(let i=0;i<beforePaint.sample.length;i+=4){
+  if(beforePaint.sample[i+3]>220&&afterPaint.sample[i+3]>220&&Math.abs(beforePaint.sample[i]-afterPaint.sample[i])+Math.abs(beforePaint.sample[i+1]-afterPaint.sample[i+1])+Math.abs(beforePaint.sample[i+2]-afterPaint.sample[i+2])>30)changed++;
+ }
+ assert(changed>35,"Changing paint must alter actual aircraft pixels");
  await page.locator('button[data-finish="metallic"]').click();
  await page.locator('button[data-lighting="daylight"]').click();
  await page.locator('button[data-step="3"]').click();
  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#exportSheet").click()]);
  const png=await readFile(await download.path());assert.equal(png.toString("hex",0,8),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),1920);assert.equal(png.readUInt32BE(20),1080);assert(png.length>20000);
- await mkdir("test-output",{recursive:true});
+ await writeFile("test-output/presentation.png",png);
  await page.screenshot({path:"test-output/desktop-3d.png"});
  await page.locator('button[data-view="left"]').click();
  await page.locator("#aircraft svg").waitFor({state:"visible"});
@@ -46,4 +70,4 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,"Mobile layout has no horizontal page overflow");
  assert.deepEqual(errors,[]);
  console.log("Chromium smoke: 3D canvas, camera, paint, 1920x1080 PNG and mobile layout passed.");
-}finally{await browser?.close();server.close()}
+}catch(error){if(page)await page.screenshot({path:"test-output/failure.png",fullPage:true}).catch(()=>{});throw error}finally{await browser?.close();server.close()}
