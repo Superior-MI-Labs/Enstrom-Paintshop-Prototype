@@ -58,6 +58,22 @@ try{
  assert(changed>35,"Changing paint must alter actual aircraft pixels");
  await page.locator('button[data-finish="metallic"]').click();
  await page.locator('button[data-lighting="daylight"]').click();
+ const originalConfig=await page.evaluate(()=>JSON.stringify(state));
+ const originalCanvas=await page.locator("#aircraft3d canvas").elementHandle();
+ for(const layout of ["gallery","workshop","studio"]){
+  await page.locator('button[data-layout-mode="'+layout+'"]').click();
+  assert.equal(await page.locator("body").getAttribute("data-layout"),layout);
+  assert.equal(await page.locator('button[data-layout-mode="'+layout+'"]').getAttribute("aria-pressed"),"true");
+  assert.equal(await page.evaluate(()=>JSON.stringify(state)),originalConfig);
+  assert(await page.locator("#aircraft3d").isVisible());
+  assert(await originalCanvas.evaluate(node=>node===document.querySelector("#aircraft3d canvas")),"Retain the active canvas");
+  const stage=await page.locator(".stage").boundingBox(),options=await page.locator(".options").boundingBox();
+  if(layout==="gallery")assert(options.y>=stage.y+stage.height-1,"Gallery options below stage");
+  if(layout==="workshop")assert(options.x+options.width<=stage.x+1,"Workshop options to the left");
+  if(layout==="studio")assert(stage.x+stage.width<=options.x+1,"Studio options to the right");
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,"No desktop overflow: "+layout);
+  await page.screenshot({path:"test-output/layout-"+layout+".png",fullPage:true});
+ }
  await page.locator("#save").click();
  await page.locator("#exportSheet").waitFor({state:"visible"});
  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#exportSheet").click()]);
@@ -71,8 +87,15 @@ try{
  await page.locator('button[data-view="left"]').click();
  await page.locator("#aircraft svg").waitFor({state:"visible"});
  await page.setViewportSize({width:390,height:844});
- await page.screenshot({path:"test-output/mobile-profile.png",fullPage:true});
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,"Mobile layout has no horizontal page overflow");
+ for(const layout of ["studio","gallery","workshop"]){
+  await page.locator('button[data-layout-mode="'+layout+'"]').click();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,"No mobile overflow: "+layout);
+  await page.screenshot({path:"test-output/mobile-"+layout+".png",fullPage:true});
+ }
+ await page.reload({waitUntil:"domcontentloaded"});
+ assert.equal(await page.locator("body").getAttribute("data-layout"),"workshop","Layout persists after refresh");
+ await page.locator("#intro").waitFor({state:"hidden",timeout:15000});
+ assert(await page.locator("#aircraft svg").isVisible());
  assert.deepEqual(errors,[]);
  console.log("Chromium smoke: 3D canvas, camera, paint, 1920x1080 PNG and mobile layout passed.");
 }catch(error){if(page)await page.screenshot({path:"test-output/failure.png",fullPage:true}).catch(()=>{});throw error}finally{await browser?.close();server.close()}
