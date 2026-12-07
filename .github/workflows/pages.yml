@@ -26,7 +26,9 @@ jobs:
       - run: |
           mkdir -p _site/assets
           cp index.html studio.css studio.js _site/
-          if [ -f assets/loading.mp4 ]; then cp assets/loading.mp4 _site/assets/; fi
+          test -s assets/loading.mp4
+          cp assets/loading.mp4 assets/studio-icon.svg assets/studio-banner.svg _site/assets/
+          test -s _site/assets/loading.mp4
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
