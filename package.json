@@ -4,9 +4,13 @@
   "type": "module",
   "scripts": {
     "prepare:vendor": "node scripts/prepare-vendor.mjs",
-    "test": "node --check studio.js && node tests/studio.test.cjs && node tests/showroom3d.test.mjs"
+    "test": "node --check studio.js && node tests/studio.test.cjs && node tests/showroom3d.test.mjs",
+    "test:browser": "node tests/browser-smoke.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
   }
 }
