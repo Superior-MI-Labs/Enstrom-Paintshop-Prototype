@@ -39,13 +39,13 @@ export function buildFuselage(shape){
   }
  }
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<sides;j++){
-  const a=i*(sides+1)+j,b=a+sides+1;indices.push(a,b,a+1,a+1,b,b+1);
+  const a=i*(sides+1)+j,b=a+sides+1;indices.push(a,a+1,b,a+1,b+1,b);
  }
  // Close tiny nose and tail apertures.
  for(const ring of [0,rings.length-1]){
   const [x,top,bottom]=rings[ring],p=point(x,(top+bottom)/2),center=positions.length/3;
   positions.push(p.x,p.y,p.z);uvs.push(x/820,1-(top+bottom)/2/385);
-  for(let j=0;j<sides;j++){const a=ring*(sides+1)+j;indices.push(center,...(ring===0?[a,a+1]:[a+1,a]));}
+  for(let j=0;j<sides;j++){const a=ring*(sides+1)+j;indices.push(center,...(ring===0?[a+1,a]:[a,a+1]));}
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
  // Weld the lighting normals at the duplicated UV seam without changing UVs.
