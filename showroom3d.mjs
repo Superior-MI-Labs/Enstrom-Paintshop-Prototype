@@ -59,37 +59,80 @@ function rod(group,a,b,r,mat){
  mesh.position.copy(a).addScaledVector(delta,.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());group.add(mesh);return mesh;
 }
 function ball(group,p,scale,mat){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat);mesh.position.copy(p);mesh.scale.set(...scale);group.add(mesh);return mesh}
-function blade(group,center,angle,length,width,mat,axis="y"){
- const blade=new THREE.Mesh(new THREE.BoxGeometry(length,.035,width),mat);const pivot=new THREE.Group();pivot.position.copy(center);if(axis==="y")pivot.rotation.y=angle;else pivot.rotation.z=angle;blade.position.x=length*.5+.18;pivot.add(blade);group.add(pivot);
+function blade(group,center,angle,length,width,mat,tipMat,axis="y"){
+ const pivot=new THREE.Group();pivot.position.copy(center);if(axis==="y")pivot.rotation.y=angle;else pivot.rotation.z=angle;
+ const geometry=new THREE.BoxGeometry(length,.035,width),positions=geometry.getAttribute("position");
+ for(let i=0;i<positions.count;i++){const x=positions.getX(i);positions.setZ(i,positions.getZ(i)*(x>0?.78:1))}
+ geometry.computeVertexNormals();
+ const mesh=new THREE.Mesh(geometry,mat);mesh.position.x=length*.5+.18;
+ if(axis==="z")mesh.rotation.x=Math.PI/2;
+ pivot.add(mesh);
+ const tip=new THREE.Mesh(new THREE.BoxGeometry(Math.min(.12,length*.15),.036,width*.79),tipMat);tip.position.x=length+.18-.06;if(axis==="z")tip.rotation.x=Math.PI/2;pivot.add(tip);group.add(pivot);
 }
-function textureFor(config){
- const canvas=document.createElement("canvas");canvas.width=1640;canvas.height=770;const ctx=canvas.getContext("2d");ctx.scale(2,2);
- ctx.fillStyle=config.colors[0];ctx.fillRect(0,0,820,385);
- config.design.paths.forEach((p,i)=>{ctx.fillStyle=config.colors[i+1];ctx.fill(new Path2D(p))});
- const glass=ctx.createLinearGradient(0,140,0,245);glass.addColorStop(0,"#526e82");glass.addColorStop(.45,"#1f3549");glass.addColorStop(1,"#102131");
- ctx.fillStyle=glass;ctx.strokeStyle="#182733";ctx.lineWidth=2.6;
- for(const p of config.windows){const path=new Path2D(p);ctx.fill(path);ctx.stroke(path)}
- ctx.strokeStyle="#14202b";ctx.globalAlpha=.5;ctx.lineWidth=1.1;ctx.stroke(new Path2D("M180 145L155 286Q210 298 265 289L267 147M400 195L410 258"));ctx.globalAlpha=1;
- ctx.fillStyle="#bcc9d4";ctx.fillRect(230,240,15,3);
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
- // Paint finish is independent of the windows. Channel maps follow the same glazing mask.
- const mask=(body,glass)=>{const c=document.createElement("canvas");c.width=canvas.width;c.height=canvas.height;const x=c.getContext("2d");x.scale(2,2);x.fillStyle=body;x.fillRect(0,0,820,385);x.fillStyle=glass;for(const p of config.windows)x.fill(new Path2D(p));return new THREE.CanvasTexture(c)};
- return {color:texture,roughness:mask("#ffffff","#333333"),metalness:mask("#ffffff","#000000")};
+const finishValues={gloss:[.22,.18,1],metallic:[.27,.55,.82],satin:[.5,.14,.35],matte:[.84,.03,.05]};
+function coatFor(id){return finishValues[id]||finishValues.gloss}
+function canvasMap(colorSpace=false){
+ const canvas=document.createElement("canvas");canvas.width=1640;canvas.height=770;
+ const texture=new THREE.CanvasTexture(canvas);if(colorSpace)texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;
+ return {canvas,texture};
 }
-function makeAircraft(config){
- const group=new THREE.Group(),metal=material("#465766",{metalness:.65,roughness:.35}),dark=material("#1b2530",{metalness:.35,roughness:.44});
- const coat={gloss:[.22,.18,1],metallic:[.27,.55,.82],satin:[.5,.14,.35],matte:[.84,.03,.05]}[config.finish]||[.22,.18,1];
- const maps=textureFor(config);
- const paint=new THREE.MeshPhysicalMaterial({map:maps.color,roughnessMap:maps.roughness,metalnessMap:maps.metalness,roughness:coat[0],metalness:coat[1],clearcoat:coat[2],clearcoatRoughness:coat[0]*.5});
- const primary=new THREE.MeshPhysicalMaterial({color:config.colors[0],roughness:coat[0],metalness:coat[1],clearcoat:coat[2]});
- const finIndex=config.design.slots.indexOf("Tail fin"),fin=primary.clone();if(finIndex>=0)fin.color.set(config.colors[finIndex]);
- group.add(new THREE.Mesh(buildFuselage(config.model.shape),paint));
+function paintMaps(){
+ const color=canvasMap(true),roughness=canvasMap(),metalness=canvasMap();
+ let colorKey="",finishKey="";
+ const prepare=map=>{const ctx=map.canvas.getContext("2d");ctx.setTransform(2,0,0,2,0,0);return ctx};
+ const gray=n=>{const x=Math.round(n*255);return "rgb("+x+","+x+","+x+")"};
+ function mask(map,body,glass,windows){const ctx=prepare(map);ctx.fillStyle=gray(body);ctx.fillRect(0,0,820,385);ctx.fillStyle=gray(glass);for(const p of windows)ctx.fill(new Path2D(p));map.texture.needsUpdate=true}
+ return {color:color.texture,roughness:roughness.texture,metalness:metalness.texture,update(config){
+  const ck=JSON.stringify([config.design.id,config.design.paths,config.colors,config.windows]),fk=JSON.stringify([config.finish,config.windows]);
+  if(ck!==colorKey){
+   const ctx=prepare(color);ctx.fillStyle=config.colors[0];ctx.fillRect(0,0,820,385);
+   config.design.paths.forEach((p,i)=>{ctx.fillStyle=config.colors[i+1];ctx.fill(new Path2D(p))});
+   const glass=ctx.createLinearGradient(0,140,0,245);glass.addColorStop(0,"#526e82");glass.addColorStop(.45,"#1f3549");glass.addColorStop(1,"#102131");
+   ctx.fillStyle=glass;ctx.strokeStyle="#182733";ctx.lineWidth=2.6;
+   for(const p of config.windows){const path=new Path2D(p);ctx.fill(path);ctx.stroke(path)}
+   ctx.strokeStyle="#14202b";ctx.globalAlpha=.5;ctx.lineWidth=1.1;ctx.stroke(new Path2D("M180 145L155 286Q210 298 265 289L267 147M400 195L410 258"));ctx.globalAlpha=1;
+   ctx.fillStyle="#bcc9d4";ctx.fillRect(230,240,15,3);
+   color.texture.needsUpdate=true;colorKey=ck;
+  }
+  if(fk!==finishKey){const coat=coatFor(config.finish);mask(roughness,coat[0],.12,config.windows);mask(metalness,coat[1],0,config.windows);finishKey=fk}
+ }};
+}
+export function makeAircraft(config){
+ const group=new THREE.Group(),metal=material("#465766",{metalness:.65,roughness:.35}),dark=material("#1b2530",{metalness:.35,roughness:.44}),tip=material("#b8c5ce",{metalness:.3,roughness:.45});
+ const maps=paintMaps();
+ const paint=new THREE.MeshPhysicalMaterial({map:maps.color,roughnessMap:maps.roughness,metalnessMap:maps.metalness,roughness:1,metalness:1});
+ const primary=new THREE.MeshPhysicalMaterial(),fin=new THREE.MeshPhysicalMaterial();
+ const shell=new THREE.Mesh(buildFuselage(config.model.shape),paint);shell.name="paintable-fuselage";group.add(shell);
+ function updatePaint(next){
+  const coat=coatFor(next.finish),finIndex=next.design.slots.indexOf("Tail fin");maps.update(next);
+  paint.clearcoat=coat[2];paint.clearcoatRoughness=coat[0]*.5;
+  for(const [m,c] of [[primary,next.colors[0]],[fin,finIndex>=0?next.colors[finIndex]:next.colors[0]]]){
+   m.color.set(c);m.roughness=coat[0];m.metalness=coat[1];m.clearcoat=coat[2];m.clearcoatRoughness=coat[0]*.5;
+  }
+  // Clearcoat changes can cross a shader-feature boundary.
+  for(const m of [paint,primary,fin])if(m.userData.coated!==(coat[2]>0)){m.userData.coated=coat[2]>0;m.needsUpdate=true}
+ }
+ updatePaint(config);
  const turbine=config.model.shape==="turbine";
  ball(group,point(272,turbine?130:151),[.77,.42,.55],primary);
  const hub=point(256,75);rod(group,point(256,turbine?129:145),hub,.075,metal);ball(group,hub,[.21,.12,.21],metal);
- for(let i=0;i<3;i++)blade(group,hub,i*Math.PI*2/3+.16,6.25,.19,dark);
+ for(let i=0;i<3;i++){
+  const angle=i*Math.PI*2/3+.16,radial=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle));
+  rod(group,hub.clone().addScaledVector(radial,.12),hub.clone().addScaledVector(radial,.42),.065,metal);
+  ball(group,hub.clone().addScaledVector(radial,.22),[.095,.08,.095],metal);
+  blade(group,hub,angle,6.25,.19,dark,tip);
+ }
+ const collar=point(256,92);ball(group,collar,[.18,.065,.18],metal);
+ for(const z of [-.13,.13])rod(group,point(258,111).add(new THREE.Vector3(0,0,z)),hub.clone().add(new THREE.Vector3(.12,-.03,z)),.023,tip);
+ if(turbine){
+  for(const z of [-.55,.55]){
+   const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.25,16,1,true),metal);exhaust.rotation.x=Math.PI/2;exhaust.position.copy(point(310,139)).add(new THREE.Vector3(0,0,z));group.add(exhaust);
+   const inside=new THREE.Mesh(new THREE.CircleGeometry(.085,16),dark);inside.position.copy(exhaust.position);inside.position.z+=Math.sign(z)*.08;inside.rotation.y=z>0?0:Math.PI;group.add(inside);
+  }
+ }
  for(const z of [-57,57]){
-  rod(group,point(110,341,z),point(353,341,z),.066,metal);rod(group,point(86,326,z),point(110,341,z),.066,metal);
+  const skidCurve=new THREE.CatmullRomCurve3([point(86,326,z),point(97,335,z),point(115,341,z),point(330,341,z),point(353,338,z)]);
+  const skid=new THREE.Mesh(new THREE.TubeGeometry(skidCurve,32,.066,10,false),metal);group.add(skid);
   rod(group,point(160,294,z*.63),point(137,341,z),.058,metal);rod(group,point(295,295,z*.63),point(316,341,z),.058,metal);
   rod(group,point(143,337,z),point(287,298,z*.63),.023,metal);
  }
@@ -97,9 +140,9 @@ function makeAircraft(config){
  const stabilizer=new THREE.Mesh(new THREE.BoxGeometry(.52,.075,1.46),fin);stabilizer.position.copy(point(647,215));stabilizer.rotation.y=.15;group.add(stabilizer);
  const tail=new THREE.Mesh(new THREE.BoxGeometry(.16,.65,.095),fin);tail.position.copy(point(728,205));tail.rotation.z=-.16;group.add(tail);
  const tailHub=point(754,216,8);rod(group,point(735,216),tailHub,.045,metal);ball(group,tailHub,[.1,.1,.08],metal);
- for(let i=0;i<2;i++)blade(group,tailHub,i*Math.PI+.7,.73,.07,dark,"z");
+ for(let i=0;i<2;i++)blade(group,tailHub,i*Math.PI+.7,.73,.07,dark,tip,"z");
  const guard=new THREE.Mesh(new THREE.TorusGeometry(.56,.035,8,32,Math.PI*1.3),metal);guard.position.copy(point(754,239));guard.rotation.z=Math.PI*.8;group.add(guard);
- group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return group;
+ group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return {group,updatePaint};
 }
 function release(group){const geometries=new Set(),materials=new Set(),textures=new Set();group.traverse(o=>{if(!o.isMesh)return;geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);for(const key of ["map","roughnessMap","metalnessMap"])if(m[key])textures.add(m[key])}});geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose())}
 export function createShowroom(host,onFailure){
@@ -111,13 +154,17 @@ export function createShowroom(host,onFailure){
  const ground=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.MeshStandardMaterial({color:"#263748",transparent:true,opacity:.28,roughness:.8}));ground.rotation.x=-Math.PI/2;ground.position.y=-.09;scene.add(ground);
  const shadowCanvas=document.createElement("canvas");shadowCanvas.width=256;shadowCanvas.height=256;const sc=shadowCanvas.getContext("2d"),sg=sc.createRadialGradient(128,128,0,128,128,128);sg.addColorStop(0,"rgba(0,0,0,.55)");sg.addColorStop(.45,"rgba(0,0,0,.3)");sg.addColorStop(1,"rgba(0,0,0,0)");sc.fillStyle=sg;sc.fillRect(0,0,256,256);const shadowTexture=new THREE.CanvasTexture(shadowCanvas),shadow=new THREE.Mesh(new THREE.PlaneGeometry(13,4.6),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(-.3,-.075,0);scene.add(shadow);
  host.append(renderer.domElement);renderer.domElement.setAttribute("aria-label","Interactive conceptual helicopter model");renderer.domElement.setAttribute("role","img");
- let current=null,signature="",active=true,initialized=false,zoom=1,baseDistance=20;
+ let current=null,currentShape="",signature="",active=true,initialized=false,zoom=1,baseDistance=20;
  const draw=()=>{if(active)renderer.render(scene,camera)};
  const resize=()=>{if(!active)return;const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const previous=baseDistance;const vertical=THREE.MathUtils.degToRad(camera.fov/2),horizontal=Math.atan(Math.tan(vertical)*camera.aspect);baseDistance=Math.max(17,7.1/Math.sin(Math.min(vertical,horizontal)));controls.minDistance=Math.max(7,baseDistance*.44);controls.maxDistance=Math.max(42,baseDistance*2.4);if(!initialized){camera.position.set(-.36,.26,.90).normalize().multiplyScalar(baseDistance/zoom).add(controls.target);initialized=true}else if(Math.abs(previous-baseDistance)>.1){camera.position.sub(controls.target).multiplyScalar(baseDistance/previous).add(controls.target)}controls.update();draw()};
  controls.addEventListener("change",draw);const observer=new ResizeObserver(resize);observer.observe(host);
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();active=false;onFailure?.()});
- return {update(config){const key=JSON.stringify([config.model.id,config.design.id,config.colors,config.finish]);if(key!==signature){const next=makeAircraft(config);if(current){scene.remove(current);release(current)}current=next;scene.add(current);signature=key}draw()},
+ return {update(config){const key=JSON.stringify([config.model.id,config.design.id,config.colors,config.finish]);if(key!==signature){
+ if(!current||currentShape!==config.model.shape){const next=makeAircraft(config);if(current){scene.remove(current.group);release(current.group)}current=next;currentShape=config.model.shape;scene.add(current.group)}
+ else current.updatePaint(config);
+ signature=key
+ }draw()},
  setLighting(mode){hemi.intensity=mode==="daylight"?2.7:1.8;key.intensity=mode==="daylight"?2.1:2.6;rim.intensity=mode==="daylight"?.5:1.5;ground.material.color.set(mode==="daylight"?"#9daebc":"#263748");draw()},
  setZoom(value){if(value===zoom)return;const delta=camera.position.clone().sub(controls.target);delta.multiplyScalar(zoom/value);camera.position.copy(controls.target).add(delta);zoom=value;controls.update();draw()},
- activate(){active=true;resize()},deactivate(){active=false},dispose(){active=false;observer.disconnect();controls.dispose();if(current)release(current);ground.geometry.dispose();ground.material.dispose();shadow.geometry.dispose();shadow.material.dispose();shadowTexture.dispose();env.dispose();renderer.dispose();renderer.domElement.remove()}};
+ activate(){active=true;resize()},deactivate(){active=false},dispose(){active=false;observer.disconnect();controls.dispose();if(current)release(current.group);ground.geometry.dispose();ground.material.dispose();shadow.geometry.dispose();shadow.material.dispose();shadowTexture.dispose();env.dispose();renderer.dispose();renderer.domElement.remove()}};
 }
