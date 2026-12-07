@@ -32,6 +32,16 @@ Enstrom Paintshop is an independent proof of concept for a premium aircraft pers
 - Aircraft-focused showroom with top-step navigation, dark studio and neutral viewing backgrounds, and responsive desktop and mobile layouts.
 - Optional **3D orbit** preview with mouse/touch rotation, zoom, shared paint masks and physically based illustrative finish settings. The SVG profile remains the default and fallback. No account, installation, or backend required.
 
+## Demonstration walkthrough
+
+1. Open the [live studio](https://superior-mi-labs.github.io/Enstrom-Paintshop-Prototype/) and let the cinematic introduction play.
+2. Select **Reset** for the standard demonstration configuration, then select **3D orbit** and **Front ¾**.
+3. Choose an aircraft and a paint design. Switch between the Glacier and Crimson palettes to demonstrate live customization.
+4. Select an illustrative finish, customize a paint region, and inspect the aircraft in the studio and neutral viewing environments.
+5. Select **Review design** and download the presentation PNG or configuration JSON.
+
+The proof of concept demonstrates customer-facing interaction and visual customization. Production readiness, approved aircraft models, paint matching, pricing, ordering and manufacturer integrations are deliberately outside this demonstration's scope.
+
 ## Development direction
 
 | Milestone | Status |
@@ -53,7 +63,7 @@ studio.css                    Shared visual system
 studio.js                     Catalog, state, SVG renderer and interactions
 showroom3d.mjs                Optional 3D rendering adapter
 scripts/prepare-vendor.mjs    Local Three.js packaging
-tests/                       Regression and mesh checks
+tests/                       Regression, geometry and Chromium browser checks
 assets/loading.mp4            Supplied cinematic introduction
 assets/studio-banner.svg       Repository presentation
 .github/workflows/pages.yml   GitHub Pages deployment
@@ -70,7 +80,7 @@ npm test
 python3 -m http.server 8000
 ```
 
-Open http://localhost:8000. The site deploys automatically from `main` through GitHub Actions.
+Open http://localhost:8000. The site deploys automatically from `main` through GitHub Actions. The publication workflow verifies the configuration logic, procedural meshes, WebGL render output, camera and paint changes, PNG export, and mobile layout. Browser qualification screenshots and an exported presentation are attached to the workflow run.
 
 ## Prototype scope
 
