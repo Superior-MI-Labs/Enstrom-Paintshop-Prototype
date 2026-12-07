@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check studio.js
+      - run: node --check studio.js && node tests/studio.test.cjs
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p _site/assets
