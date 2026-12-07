@@ -124,3 +124,6 @@ body[data-layout="gallery"] button:not(.primary):not([data-camera]):not(.views b
  body[data-layout="workshop"] .options{background:#101c28}
 }
 @media(max-width:390px){.layoutLabel{display:none}.layoutSelector button{font-size:11px}.layoutSelector button svg{width:16px;height:16px}.brand b{font-size:16px}.brand small{font-size:6px}.topRight .primary{font-size:10px}}
+
+body[data-layout="gallery"] .introBrand small{color:#dce7f3}body[data-layout="gallery"] #toast{color:#edf3f9}body[data-layout="gallery"] .stage .eyebrow{color:#92abc2}body[data-layout="gallery"] .stage[data-lighting="daylight"] .eyebrow{color:#172b3d}
+@media(max-width:760px){body[data-layout="gallery"] .stage .aircraft svg{max-height:280px}body[data-layout="gallery"] .stage:fullscreen{height:100dvh;margin:0}}
