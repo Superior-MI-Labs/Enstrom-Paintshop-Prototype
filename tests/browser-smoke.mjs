@@ -22,9 +22,25 @@ try{
  page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(base+"/",{waitUntil:"domcontentloaded"});
+ const release=await page.locator('meta[name="paintshop-release"]').getAttribute("content");
+ assert.match(release,/^[0-9a-f]{12}$/);
+ const assetUrls=await page.evaluate(()=>({css:document.querySelector('link[rel="stylesheet"]').getAttribute("href"),js:document.querySelector('script[defer]').getAttribute("src")}));
+ assert.equal(assetUrls.css,"studio."+release+".css");assert.equal(assetUrls.js,"studio."+release+".js");
+ for(const asset of [assetUrls.css,assetUrls.js,"showroom3d."+release+".mjs"])assert((await page.request.get(base+"/"+asset)).ok(),"Versioned asset exists: "+asset);
+
  await page.locator("#skip").click({timeout:10000}).catch(async e=>{if(await page.locator("#intro").isVisible())throw e});
  await page.locator("#intro").waitFor({state:"hidden"});
  await page.locator("#aircraft svg").waitFor();
+ // Exercise actual icon and label click targets immediately after loading, before WebGL.
+ await page.locator('button[data-layout-mode="gallery"] svg').click();
+ assert.equal(await page.locator("body").getAttribute("data-layout"),"gallery");
+ assert.equal(await page.locator("body").evaluate(el=>getComputedStyle(el).colorScheme),"light");
+ await page.locator('button[data-layout-mode="workshop"] span').click();
+ assert.equal(await page.locator("body").getAttribute("data-layout"),"workshop");
+ await page.locator('button[data-layout-mode="studio"]').focus();
+ await page.keyboard.press("Enter");
+ assert.equal(await page.locator("body").getAttribute("data-layout"),"studio");
+
  await page.locator('button[data-preview="3d"]').click();
  await page.locator("#aircraft3d canvas").waitFor({timeout:30000});
  await page.waitForFunction(()=>document.querySelector("#aircraft3d").getAttribute("aria-busy")==="false");
