@@ -1,0 +1,12 @@
+{
+  "name": "enstrom-paintshop-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:vendor": "node scripts/prepare-vendor.mjs",
+    "test": "node --check studio.js && node tests/studio.test.cjs && node tests/showroom3d.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  }
+}
