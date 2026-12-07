@@ -58,11 +58,16 @@ try{
  assert(changed>35,"Changing paint must alter actual aircraft pixels");
  await page.locator('button[data-finish="metallic"]').click();
  await page.locator('button[data-lighting="daylight"]').click();
- await page.locator('button[data-step="3"]').click();
+ await page.locator("#save").click();
+ await page.locator("#exportSheet").waitFor({state:"visible"});
  const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#exportSheet").click()]);
  const png=await readFile(await download.path());assert.equal(png.toString("hex",0,8),"89504e470d0a1a0a");assert.equal(png.readUInt32BE(16),1920);assert.equal(png.readUInt32BE(20),1080);assert(png.length>20000);
  await writeFile("test-output/presentation.png",png);
  await page.screenshot({path:"test-output/desktop-3d.png"});
+ await page.locator("#reset").click();
+ assert.equal(await page.locator(".stage").getAttribute("data-lighting"),"studio");
+ assert.equal(await page.locator("#modelTitle").textContent(),"480B Elite");
+ assert(await page.locator('button[data-step="0"]').getAttribute("aria-current")==="step");
  await page.locator('button[data-view="left"]').click();
  await page.locator("#aircraft svg").waitFor({state:"visible"});
  await page.setViewportSize({width:390,height:844});
