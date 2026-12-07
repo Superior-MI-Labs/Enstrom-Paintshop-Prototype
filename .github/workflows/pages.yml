@@ -30,6 +30,8 @@ jobs:
           test -s assets/loading.mp4
           cp assets/loading.mp4 assets/studio-icon.svg assets/studio-banner.svg _site/assets/
           test -s _site/assets/loading.mp4
+      - name: Stamp release-specific asset filenames
+        run: node scripts/stamp-release.mjs
       - name: Install Chromium for browser qualification
         run: npx playwright install --with-deps chromium
       - name: Test assembled showroom in Chromium
