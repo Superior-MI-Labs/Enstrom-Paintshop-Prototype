@@ -9,7 +9,7 @@
 [![Deploy Paintshop](https://github.com/Superior-MI-Labs/Enstrom-Paintshop-Prototype/actions/workflows/pages.yml/badge.svg)](https://github.com/Superior-MI-Labs/Enstrom-Paintshop-Prototype/actions/workflows/pages.yml)
 ![Stage](https://img.shields.io/badge/Stage-Proof%20of%20Concept-2477b8)
 ![Platform](https://img.shields.io/badge/Platform-Web-35485a)
-![Dependencies](https://img.shields.io/badge/Runtime-No%20dependencies-35485a)
+![Renderer](https://img.shields.io/badge/Renderer-SVG%20%2B%20Three.js-35485a)
 
 </div>
 
@@ -29,7 +29,8 @@ Enstrom Paintshop is an independent proof of concept for a premium aircraft pers
 - Five aircraft selections and five conceptual liveries with one to five color regions.
 - Six coordinated palettes, individual custom colors, four illustrative finish treatments, and instant preview updates. Paint colors are preserved when switching liveries.
 - Left/right illustrative profiles, zoom, fullscreen, local configuration persistence, JSON/SVG export, and a 1920 × 1080 PNG presentation sheet.
-- Aircraft-focused showroom with top-step navigation, dark studio and neutral viewing backgrounds, and responsive desktop and mobile layouts. No account, installation, or backend required.
+- Aircraft-focused showroom with top-step navigation, dark studio and neutral viewing backgrounds, and responsive desktop and mobile layouts.
+- Optional **3D orbit** preview with mouse/touch rotation, zoom, shared paint masks and physically based illustrative finish settings. The SVG profile remains the default and fallback. No account, installation, or backend required.
 
 ## Development direction
 
@@ -39,17 +40,20 @@ Enstrom Paintshop is an independent proof of concept for a premium aircraft pers
 | Cinematic introduction | Integrated |
 | GitHub Pages publication | Enabled |
 | Accurate aircraft assets | Planned |
-| Real-time 3D and physically based paint materials | Planned |
+| Real-time 3D and physically based paint materials | Experimental concept renderer |
 | Manufacturer-approved liveries and paint catalog | Planned |
 
 ## Architecture
 
-Aircraft definitions, paint-region geometry, palette data, and configuration state are separate from the presentation logic in the current lightweight implementation. The SVG profile renderer is provisional; the longer-term goal is to replace it with approved geometry and UV paint masks while preserving the configuration contract.
+Aircraft definitions, paint-region geometry, palette data, and configuration state are separate from the presentation logic in the current lightweight implementation. The default SVG profile renderer and optional Three.js renderer consume the same paint paths, palettes, finish selection and glazing definitions. The 3D renderer uses provisional procedural meshes and a projected paint texture, not approved CAD geometry. Future GLB/UV assets should replace the provisional geometry without changing the customization contract. Three.js is pinned and bundled locally during publication; no runtime CDN is required.
 
 ```text
 index.html                    Studio layout
 studio.css                    Shared visual system
-studio.js                     Catalog, state, renderer and interactions
+studio.js                     Catalog, state, SVG renderer and interactions
+showroom3d.mjs                Optional 3D rendering adapter
+scripts/prepare-vendor.mjs    Local Three.js packaging
+tests/                       Regression and mesh checks
 assets/loading.mp4            Supplied cinematic introduction
 assets/studio-banner.svg       Repository presentation
 .github/workflows/pages.yml   GitHub Pages deployment
@@ -60,6 +64,9 @@ assets/studio-banner.svg       Repository presentation
 ```bash
 git clone https://github.com/Superior-MI-Labs/Enstrom-Paintshop-Prototype.git
 cd Enstrom-Paintshop-Prototype
+npm install --ignore-scripts
+npm run prepare:vendor
+npm test
 python3 -m http.server 8000
 ```
 
@@ -67,7 +74,7 @@ Open http://localhost:8000. The site deploys automatically from `main` through G
 
 ## Prototype scope
 
-This is an independent concept developed by **Superior MI Labs**, not an official Enstrom Helicopter Corporation product or endorsed configurator. Aircraft profiles, branding treatments, liveries, colors and finish effects are illustrative; the opposite profile is mirrored, and 480B variants share geometry. This is not a manufacturing specification. Approved aircraft models, official brand assets, and paint compatibility data are required before production use.
+This is an independent concept developed by **Superior MI Labs**, not an official Enstrom Helicopter Corporation product or endorsed configurator. Aircraft profiles, branding treatments, liveries, colors and finish effects are illustrative; the opposite SVG profile is mirrored, and 480B variants share geometry. The 3D preview is a procedural concept, not a verified or photorealistic replica. This is not a manufacturing specification. Approved aircraft models, official brand assets, and paint compatibility data are required before production use.
 
 Aircraft reference: [Enstrom Helicopter Corporation](https://enstromhelicopter.com/helicopters/).
 
