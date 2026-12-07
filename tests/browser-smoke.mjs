@@ -31,12 +31,32 @@ try{
  await page.locator("#skip").click({timeout:10000}).catch(async e=>{if(await page.locator("#intro").isVisible())throw e});
  await page.locator("#intro").waitFor({state:"hidden"});
  await page.locator("#aircraft svg").waitFor();
+ async function assertProfileFits(label){
+  const bounds=await page.locator("#aircraft > svg").evaluate(svg=>{
+   const host=svg.parentElement.getBoundingClientRect(),box=svg.getBBox(),matrix=svg.getScreenCTM();
+   const corners=[[box.x,box.y],[box.x+box.width,box.y],[box.x,box.y+box.height],[box.x+box.width,box.y+box.height]].map(([x,y])=>new DOMPoint(x,y).matrixTransform(matrix));
+   const left=Math.min(...corners.map(p=>p.x)),right=Math.max(...corners.map(p=>p.x)),top=Math.min(...corners.map(p=>p.y)),bottom=Math.max(...corners.map(p=>p.y));
+   return {inside:left>=host.left-1&&right<=host.right+1&&top>=host.top-1&&bottom<=host.bottom+1,occupancy:Math.max((right-left)/host.width,(bottom-top)/host.height),left,right,top,bottom,host:{left:host.left,right:host.right,top:host.top,bottom:host.bottom}};
+  });
+  assert(bounds.inside,label+": full aircraft must fit within viewport "+JSON.stringify(bounds));
+  assert(bounds.occupancy>.5,label+": aircraft must remain prominent");
+ }
+ await assertProfileFits("Studio default");
+
  // Exercise actual icon and label click targets immediately after loading, before WebGL.
  await page.locator('button[data-layout-mode="gallery"] svg').click();
  assert.equal(await page.locator("body").getAttribute("data-layout"),"gallery");
  assert.equal(await page.locator("body").evaluate(el=>getComputedStyle(el).colorScheme),"light");
+ for(const size of [{width:1548,height:960},{width:1920,height:1080},{width:1280,height:720},{width:390,height:844}]){
+  await page.setViewportSize(size);
+  await assertProfileFits("Gallery "+size.width+"x"+size.height);
+  if(size.width===1548)await page.screenshot({path:"test-output/gallery-profile-fit.png",fullPage:true});
+ }
+ await page.setViewportSize({width:1440,height:900});
+
  await page.locator('button[data-layout-mode="workshop"] span').click();
  assert.equal(await page.locator("body").getAttribute("data-layout"),"workshop");
+ await assertProfileFits("Workshop default");
  await page.locator('button[data-layout-mode="studio"]').focus();
  await page.keyboard.press("Enter");
  assert.equal(await page.locator("body").getAttribute("data-layout"),"studio");
@@ -106,6 +126,7 @@ try{
  for(const layout of ["studio","gallery","workshop"]){
   await page.locator('button[data-layout-mode="'+layout+'"]').click();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,"No mobile overflow: "+layout);
+  await assertProfileFits("Mobile "+layout);
   await page.screenshot({path:"test-output/mobile-"+layout+".png",fullPage:true});
  }
  await page.reload({waitUntil:"domcontentloaded"});
