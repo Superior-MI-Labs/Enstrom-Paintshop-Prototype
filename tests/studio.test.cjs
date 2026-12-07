@@ -23,7 +23,7 @@ assert.equal(JSON.parse(stored).finish,"matte");
 assert(get("#panel").innerHTML.includes("PAINT FINISH"));
 assert(get("#aircraft").innerHTML.includes('stop-opacity="0.1"'),"Matte shading is applied");
 run('state.step=3;render()');
-assert(get("#panel").innerHTML.includes("Export presentation PNG"));
+assert(get("#panel").innerHTML.includes("Download presentation PNG"));
 assert(get("#panel").innerHTML.includes("Matte"));
 run('state=initial();render()');
 assert.equal(run("state.finish"),"gloss");
