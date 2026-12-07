@@ -159,7 +159,20 @@ export function createShowroom(host,onFailure){
  const cameraAngles={hero:[-.36,.26,.90],side:[0,.08,1],rear:[.65,.28,.78],top:[-.12,1,.15]};
  function setCamera(name){const dir=cameraAngles[name];if(!dir)return;camera.position.set(...dir).normalize().multiplyScalar(baseDistance/zoom).add(controls.target);controls.update();draw()}
  // Capture synchronously after drawing; no permanent preserved drawing buffer.
- function capture(){if(!active||!current)return null;draw();return renderer.domElement.toDataURL("image/png")}
+ function capture({width=0,height=0}={}){
+  if(!active||!current)return null;
+  const originalSize=renderer.getSize(new THREE.Vector2()),ratio=renderer.getPixelRatio();
+  try{
+   if(width>0&&height>0){
+    const scale=Math.min(width/originalSize.x,height/originalSize.y);
+    const w=Math.max(1,Math.round(originalSize.x*scale)),h=Math.max(1,Math.round(originalSize.y*scale));
+    renderer.setPixelRatio(1);renderer.setSize(w,h,false);
+   }
+   draw();return renderer.domElement.toDataURL("image/png");
+  }finally{
+   if(width>0&&height>0){renderer.setPixelRatio(ratio);renderer.setSize(originalSize.x,originalSize.y,false);draw()}
+  }
+ }
 
  const resize=()=>{if(!active)return;const w=host.clientWidth,h=host.clientHeight;if(w<2||h<2)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();const previous=baseDistance;const vertical=THREE.MathUtils.degToRad(camera.fov/2),horizontal=Math.atan(Math.tan(vertical)*camera.aspect);baseDistance=Math.max(17,7.1/Math.sin(Math.min(vertical,horizontal)));controls.minDistance=Math.max(7,baseDistance*.44);controls.maxDistance=Math.max(42,baseDistance*2.4);if(!initialized){camera.position.set(-.36,.26,.90).normalize().multiplyScalar(baseDistance/zoom).add(controls.target);initialized=true}else if(Math.abs(previous-baseDistance)>.1){camera.position.sub(controls.target).multiplyScalar(baseDistance/previous).add(controls.target)}controls.update();draw()};
  controls.addEventListener("change",draw);const observer=new ResizeObserver(resize);observer.observe(host);
