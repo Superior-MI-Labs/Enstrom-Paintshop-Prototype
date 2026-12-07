@@ -6,7 +6,8 @@ let stored=null;
 const elements=new Map();
 function element(){return {textContent:"",innerHTML:"",value:"",style:{},inert:false,attrs:{},classList:{values:new Set(),add(...xs){xs.forEach(x=>this.values.add(x))},remove(...xs){xs.forEach(x=>this.values.delete(x))},contains(x){return this.values.has(x)},toggle(x,v){if(v)this.add(x);else this.remove(x)}},setAttribute(k,v){this.attrs[k]=v},contains(){return false},focus(){},pause(){},play(){this.playCount=(this.playCount||0)+1;return Promise.resolve()},currentTime:0,duration:4}}
 function get(s){if(!elements.has(s))elements.set(s,element());return elements.get(s)}
-const doc={querySelector:get,querySelectorAll:()=>[],addEventListener(){},activeElement:null};
+const lightingButtons=["studio","daylight"].map(mode=>Object.assign(element(),{tagName:"BUTTON",dataset:{lighting:mode}}));
+const doc={querySelector:get,querySelectorAll:selector=>selector==="button[data-lighting]"?lightingButtons:[],addEventListener(){},activeElement:null};
 const ctx=vm.createContext({document:doc,localStorage:{getItem(){return stored},setItem(k,v){stored=v}},matchMedia:()=>({matches:false}),performance:{now:()=>100},setInterval:()=>1,clearInterval(){},setTimeout(){},console});
 const run=s=>vm.runInContext(s,ctx);
 vm.runInContext(code,ctx);
@@ -29,6 +30,14 @@ assert.equal(run("state.finish"),"gloss");
 assert.equal(run("state.colors[0]"),"#e1e8ed");
 run('setLighting("daylight")');
 assert.equal(get(".stage").attrs["data-lighting"],"daylight");
+assert.equal(lightingButtons[1].attrs["aria-pressed"],"true");
+assert.equal(lightingButtons[0].attrs["aria-pressed"],"false");
 run('setLighting("studio")');
 assert.equal(get(".stage").attrs["data-lighting"],"studio");
-console.log("Paintshop regression checks passed.");
+assert.equal(lightingButtons[0].attrs["aria-pressed"],"true");
+assert.equal(lightingButtons[1].attrs["aria-pressed"],"false");
+const variants=run('models.flatMap(m=>designs.flatMap(d=>palettes.flatMap(p=>finishes.flatMap(f=>["left","right"].map(v=>svg(m,d,p.colors,"test",v,1,f))))))');
+assert.equal(variants.length,1200);
+for(const markup of variants){assert(markup.startsWith("<svg"));assert(!/undefined|NaN/.test(markup));assert(markup.includes('viewBox="0 0 820 385"'));assert(markup.includes("test-clip"))}
+assert.equal(run('new Set(models.map(m=>svg(m,designs[0],palettes[0].colors).match(/<clipPath[^>]*><path d="([^"]+)"/)[1])).size'),3,"Three distinct aircraft-family silhouettes");
+console.log("Paintshop regression checks passed (including 1,200 renderer combinations).");
