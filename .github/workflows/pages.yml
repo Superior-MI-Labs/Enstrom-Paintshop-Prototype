@@ -30,6 +30,16 @@ jobs:
           test -s assets/loading.mp4
           cp assets/loading.mp4 assets/studio-icon.svg assets/studio-banner.svg _site/assets/
           test -s _site/assets/loading.mp4
+      - name: Install Chromium for browser qualification
+        run: npx playwright install --with-deps chromium
+      - name: Test assembled showroom in Chromium
+        run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-qualification
+          path: test-output/
+          if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
