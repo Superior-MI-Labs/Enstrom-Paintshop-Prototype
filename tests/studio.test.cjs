@@ -1,0 +1,30 @@
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const vm=require("node:vm");
+const code=fs.readFileSync("studio.js","utf8");
+let stored=null;
+const elements=new Map();
+function element(){return {textContent:"",innerHTML:"",value:"",style:{},inert:false,attrs:{},classList:{values:new Set(),add(...xs){xs.forEach(x=>this.values.add(x))},remove(...xs){xs.forEach(x=>this.values.delete(x))},contains(x){return this.values.has(x)},toggle(x,v){if(v)this.add(x);else this.remove(x)}},setAttribute(k,v){this.attrs[k]=v},contains(){return false},focus(){},pause(){},play(){this.playCount=(this.playCount||0)+1;return Promise.resolve()},currentTime:0,duration:4}}
+function get(s){if(!elements.has(s))elements.set(s,element());return elements.get(s)}
+const doc={querySelector:get,querySelectorAll:()=>[],addEventListener(){},activeElement:null};
+const ctx=vm.createContext({document:doc,localStorage:{getItem(){return stored},setItem(k,v){stored=v}},matchMedia:()=>({matches:false}),performance:{now:()=>100},setInterval:()=>1,clearInterval(){},setTimeout(){},console});
+const run=s=>vm.runInContext(s,ctx);
+vm.runInContext(code,ctx);
+assert.equal(get("#introVideo").playCount,1,"Intro plays on initial load");
+run("finishIntro();startIntro()");
+assert.equal(get("#introVideo").playCount,2,"Intro plays again without a session gate");
+assert(!code.includes("paintshop-intro-seen"),"No refresh-blocking session key");
+run('state.step=2;render();paint(0,"#112233");state.finish="matte";chooseDesign("executive")');
+assert.equal(run("state.colors[0]"),"#112233","Switching designs preserves colors");
+assert.equal(run("design().slots.length"),5);
+assert.equal(run("state.finish"),"matte");
+assert.equal(JSON.parse(stored).finish,"matte");
+assert(get("#panel").innerHTML.includes("PAINT FINISH"));
+assert(get("#aircraft").innerHTML.includes('stop-opacity="0.1"'),"Matte shading is applied");
+run('state.step=3;render()');
+assert(get("#panel").innerHTML.includes("Export presentation PNG"));
+assert(get("#panel").innerHTML.includes("Matte"));
+run('state=initial();render()');
+assert.equal(run("state.finish"),"gloss");
+assert.equal(run("state.colors[0]"),"#e1e8ed");
+console.log("Paintshop regression checks passed.");
