@@ -27,4 +27,8 @@ assert(get("#panel").innerHTML.includes("Matte"));
 run('state=initial();render()');
 assert.equal(run("state.finish"),"gloss");
 assert.equal(run("state.colors[0]"),"#e1e8ed");
+run('setLighting("daylight")');
+assert.equal(get(".stage").attrs["data-lighting"],"daylight");
+run('setLighting("studio")');
+assert.equal(get(".stage").attrs["data-lighting"],"studio");
 console.log("Paintshop regression checks passed.");
