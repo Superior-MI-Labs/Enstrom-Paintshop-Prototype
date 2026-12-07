@@ -21,11 +21,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check studio.js && node tests/studio.test.cjs
+      - run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - run: npm test
+      - run: npm run prepare:vendor
       - uses: actions/configure-pages@v5
       - run: |
           mkdir -p _site/assets
-          cp index.html studio.css studio.js _site/
+          cp index.html studio.css studio.js showroom3d.mjs _site/
+          cp -R vendor _site/vendor
+          test -s _site/vendor/three.module.js
           test -s assets/loading.mp4
           cp assets/loading.mp4 assets/studio-icon.svg assets/studio-banner.svg _site/assets/
           test -s _site/assets/loading.mp4
