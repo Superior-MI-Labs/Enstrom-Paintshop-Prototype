@@ -29,7 +29,7 @@ Enstrom Paintshop is an independent proof of concept for a premium aircraft pers
 - Five aircraft selections and five conceptual liveries with one to five color regions.
 - Six coordinated palettes, individual custom colors, four illustrative finish treatments, and instant preview updates. Paint colors are preserved when switching liveries.
 - Left/right illustrative profiles, zoom, fullscreen, local configuration persistence, JSON/SVG export, and a 1920 × 1080 PNG presentation sheet.
-- Responsive desktop and mobile layouts. No account, installation, or backend required.
+- Aircraft-focused showroom with top-step navigation, dark studio and neutral viewing backgrounds, and responsive desktop and mobile layouts. No account, installation, or backend required.
 
 ## Development direction
 
