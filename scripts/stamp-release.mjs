@@ -1,5 +1,5 @@
 // Stamp the assembled release, not the development source files.
-import {readFile,writeFile,rename} from "node:fs/promises";
+import {readFile,writeFile,copyFile} from "node:fs/promises";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
 const root="_site",files=["index.html","studio.css","studio.js","showroom3d.mjs"];
@@ -18,7 +18,7 @@ html=replaceOnce(html,'<meta name="theme-color"','<meta name="paintshop-release"
 const js=replaceOnce(contents["studio.js"],'import("./showroom3d.mjs")','import("./'+names.module+'")');
 await writeFile(join(root,"index.html"),html);
 await writeFile(join(root,names.js),js);
-await rename(join(root,"studio.css"),join(root,names.css));
-await rename(join(root,"showroom3d.mjs"),join(root,names.module));
-// Retain the unversioned entry for old HTML already cached by a returning visitor.
+await copyFile(join(root,"studio.css"),join(root,names.css));
+await copyFile(join(root,"showroom3d.mjs"),join(root,names.module));
+// Retain unversioned files for older cached HTML; new HTML always selects matching release assets.
 console.log("Paintshop release "+version+" uses content-versioned application assets.");
